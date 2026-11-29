@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sujal's Study Manager — MH HSC 2027 + JEE Main</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+      }
+    }
+  };
+</script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .ring-progress { transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- App Container (Mobile-first, centered max-w-2xl on desktop) -->
+  <div class="max-w-2xl mx-auto min-h-screen flex flex-col pb-24">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">Sujal's Study Manager</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">MH HSC 2027 • JEE April • GanitAnk Zeta 4.1</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-theme" type="button" aria-label="Toggle theme" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-settings" type="button" aria-label="Settings and Backup" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="app-main" class="flex-1 px-4 py-4 space-y-4"></main>
+  </div>
+
+  <!-- 5-Tab Bottom Navigation Bar -->
+  <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800">
+    <div id="bottom-nav" class="max-w-2xl mx-auto grid grid-cols-5 py-1.5 px-1">
+      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold text-blue-600 dark:text-blue-400">
+        <i data-lucide="home" class="w-5 h-5 mb-0.5"></i><span>Home</span>
+      </button>
+      <button type="button" data-tab="planner" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400">
+        <i data-lucide="calendar-days" class="w-5 h-5 mb-0.5"></i><span>Planner</span>
+      </button>
+      <button type="button" data-tab="syllabus" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400">
+        <i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i><span>Syllabus</span>
+      </button>
+      <button type="button" data-tab="analytics" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400">
+        <i data-lucide="bar-chart-3" class="w-5 h-5 mb-0.5"></i><span>Analytics</span>
+      </button>
+      <button type="button" data-tab="coach" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400">
+        <i data-lucide="sparkles" class="w-5 h-5 mb-0.5"></i><span>AI Coach</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Overlay -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div id="modal-panel" class="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5"></div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg max-w-xs text-center"></div>
+
+  <!-- Hidden File Input for JSON Restore -->
+  <input id="backup-file-input" type="file" accept="application/json,.json" class="hidden">
+
+<script>
+(() => {
+  const STORAGE_KEY = 'sujal_study_manager_v1';
+
+  const SUBJECTS = [
+    { id: 'BIO', name: 'Biology', short: 'BIO', color: '#059669', marks: 70, optMarks: 98, priority: 1 },
+    { id: 'PHY', name: 'Physics', short: 'PHY', color: '#D97706', marks: 70, optMarks: 98, priority: 1 },
+    { id: 'CHE', name: 'Chemistry', short: 'CHE', color: '#7C3AED', marks: 70, optMarks: 98, priority: 1 },
+    { id: 'MAT', name: 'Mathematics', short: 'MAT', color: '#1D4ED8', marks: 80, optMarks: 112, priority: 2 },
+    { id: 'ENG', name: 'English (Yuvakbharati)', short: 'ENG', color: '#0284C7', marks: 80, optMarks: 112, priority: 3 },
+    { id: 'IT',  name: 'Information Technology', short: 'IT', color: '#0F766E', marks: 80, optMarks: 96, priority: 3 }
+  ];
+
+  function createSeedChapters() {
+    let id = 1;
+    const mk = (sub, num, title, mNo, mOpt, jee, note, totL, compL, notes, conc, prac, pyq, rev, url, tier, verify = false) => ({
+      id: id++, subjectId: sub, num, title, mNo, mOpt, jee, note,
+      totalLectures: totL, completedLectures: compL,
+      notesDone: notes, conceptUnderstood: conc, practiceDone: prac, pyqsDone: pyq,
+      revisionCount: rev, lastRevisedDate: null, nextRevisionDate: null,
+      url, tier, needsVerification: verify, userNotes: ''
+    });
+
+    return [
+      // PHYSICS (16)
+      mk('PHY',1,'Rotational Dynamics',5,7,true,'Completed for HSC; do JEE PYQs & revision',1,1,true,true,true,false,0,'https://www.youtube.com/watch?v=YX5Vu0NEzp0',3,false),
+      mk('PHY',2,'Mechanical Properties of Fluids',5,7,true,'Reynolds number deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=1sHVnn92dlg',2,true),
+      mk('PHY',3,'Kinetic Theory of Gases & Radiation',5,7,true,'Newton cooling law deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=XTYX9rSKufc',1,true),
+      mk('PHY',4,'Thermodynamics',5,7,true,'Carnot engine deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=I-WB5ml0888',1,true),
+      mk('PHY',5,'Oscillations',4,5,true,'Damped/forced oscillations deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=EH5Q4DhvwVI',3,true),
+      mk('PHY',6,'Superposition of Waves',4,6,true,'Doppler effect deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=Zn0v8BAiGiU',3,true),
+      mk('PHY',7,'Wave Optics',5,7,true,'Resolving power deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=TLWNHxecEsc',2,true),
+      mk('PHY',8,'Electrostatics',4,6,true,'High-ROI HSC + JEE chapter',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=tYOSHrnogyw',1,true),
+      mk('PHY',9,'Current Electricity',4,6,true,'Potentiometer deleted in JEE (HSC only)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=oZiBK6U9CPI',1,true),
+      mk('PHY',10,'Magnetic Fields due to Electric Current',4,6,true,'Cyclotron deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=hMPamaXWBsI',2,true),
+      mk('PHY',11,'Magnetic Materials',4,5,true,'Hysteresis/Earth magnetism reduced in JEE',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=Lb4KoK5P8yw',3,true),
+      mk('PHY',12,'Electromagnetic Induction',5,7,true,'Core JEE + HSC unit',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=73KrbNtGwv0',2,true),
+      mk('PHY',13,'AC Circuits',4,6,true,'Q-factor deleted in JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=-QfwBD2efRU',2,true),
+      mk('PHY',14,'Dual Nature of Radiation & Matter',4,5,true,'Davisson-Germer deleted in JEE',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=dE_AKRi_C6Y',1,true),
+      mk('PHY',15,'Structure of Atoms & Nuclei',4,6,true,'Radioactivity deleted in JEE (HSC only)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=EwlWssWqb0c',1,true),
+      mk('PHY',16,'Semiconductor Devices',4,5,true,'Transistors deleted in JEE (HSC only)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=UiiOxuGmbe4',1,true),
+
+      // CHEMISTRY (16)
+      mk('CHE',1,'Solid State',3,5,false,'HSC-only! Verify pending Semiconductor clip',2,1,true,true,false,false,0,'https://www.youtube.com/watch?v=YVfINLpGLlw',1,true),
+      mk('CHE',2,'Solutions',4,6,true,'Shared HSC + JEE core',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=rHLVQ3qP6Ng',1,false),
+      mk('CHE',3,'Ionic Equilibria',4,6,true,'Buffers & Ksp key for JEE',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=rsjQrGCXCwU',2,false),
+      mk('CHE',4,'Chemical Thermodynamics',6,8,true,'Highest Physical Chem weightage (8m)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=7MnKsj2MxHA',1,false),
+      mk('CHE',5,'Electrochemistry',5,7,true,'Nernst equation & cells',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=Z3_9-8oOj60',1,false),
+      mk('CHE',6,'Chemical Kinetics',4,6,true,'High-scoring HSC + JEE unit',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=CFet5lMuUQ4',1,false),
+      mk('CHE',7,'Elements of Groups 16, 17 & 18',6,8,true,'JEE: trends only; HSC: full compounds',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=nuSBEj7YBhs',2,false),
+      mk('CHE',8,'Transition & Inner Transition Elements',6,8,true,'Metallurgy portion is HSC-only',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=x2-jdE24yUM',2,false),
+      mk('CHE',9,'Coordination Compounds',5,7,true,'Top JEE Inorganic ROI',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=93F7-7TLmKM',1,false),
+      mk('CHE',10,'Halogen Derivatives',5,7,true,'SN1/SN2 + conversions',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=RToUdPnNwR4',2,false),
+      mk('CHE',11,'Alcohols, Phenols & Ethers',4,6,true,'Named reactions + acidity',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=5eB9iRprSsw',2,false),
+      mk('CHE',12,'Aldehydes, Ketones & Carboxylic Acids',6,8,true,'Highest Organic weightage (8m)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=QTlEMSJwv90',1,false),
+      mk('CHE',13,'Amines',3,4,true,'Basicity + diazonium salts',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=xd5ikQD9_Y4',2,false),
+      mk('CHE',14,'Biomolecules',3,4,true,'Shared HSC + JEE easy marks',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=C-JaIgL7ygw',3,false),
+      mk('CHE',15,'Introduction to Polymer Chemistry',3,4,false,'HSC-only (Deleted from JEE 2027)',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=l8U2lAV_jZc',3,false),
+      mk('CHE',16,'Green Chemistry & Nanochemistry',3,4,false,'HSC-only (Not in JEE 2027)',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=jZywrBOwxgE',3,false),
+
+      // MATHEMATICS (15 — Exact GanitAnk Zeta 4.1 Counts: 44 Done + 54 Remaining = 98)
+      mk('MAT',1,'Mathematical Logic',6,8,false,'HSC & CET only (Zeta 4.1: 5/5 done)',5,5,true,true,false,false,0,'https://www.youtube.com/watch?v=RzCbrwdC5_U',3,false),
+      mk('MAT',2,'Matrices',4,6,true,'Elementary trans. HSC-only (Zeta: 4/4 done)',4,4,true,true,false,false,0,'https://www.youtube.com/watch?v=j7-k4jPH2kk',3,false),
+      mk('MAT',3,'Trigonometric Functions',7,10,true,'Zeta 4.1: 10/10 done',10,10,true,true,false,false,0,'https://www.youtube.com/watch?v=OddzO3DRulQ',3,false),
+      mk('MAT',4,'Pair of Straight Lines',4,6,false,'HSC & CET only (Zeta: 5 lec)',5,0,false,false,false,false,0,'https://www.youtube.com/watch?v=B_e3Aqq4h0E',2,false),
+      mk('MAT',5,'Vectors',8,12,true,'STP/VTP deleted in JEE (Zeta: 8 lec)',8,0,false,false,false,false,0,'https://www.youtube.com/watch?v=1xGa9olWJeY',1,false),
+      mk('MAT',6,'Line and Plane',7,10,true,'Planes deleted in JEE; mandatory HSC (Zeta: 8 lec)',8,0,false,false,false,false,0,'https://www.youtube.com/watch?v=rCE85gr1jBs',1,false),
+      mk('MAT',7,'Linear Programming',3,4,false,'HSC & CET only (Zeta: 3 lec)',3,0,false,false,false,false,0,'https://www.youtube.com/watch?v=laT5qAbn-SM',2,false),
+      mk('MAT',8,'Differentiation',6,9,true,'Zeta 4.1: 9/9 done',9,9,true,true,false,false,0,'https://www.youtube.com/watch?v=_TDZLVcHJPY',3,false),
+      mk('MAT',9,'Applications of Derivatives',6,9,true,'Rolle/LMVT HSC-only (Zeta: 9/9 done)',9,9,true,true,false,false,0,'https://www.youtube.com/watch?v=mJanaqPEYzA',3,false),
+      mk('MAT',10,'Indefinite Integration',7,10,true,'Currently studying: 7/12 Zeta 4.1 done',12,7,false,false,false,false,0,'https://www.youtube.com/watch?v=ISsvTPD6bA4',1,false),
+      mk('MAT',11,'Definite Integration',4,6,true,'Zeta 4.1: 5 lec + King property proofs',5,0,false,false,false,false,0,'https://www.youtube.com/watch?v=BLFrQ3uu1hQ',1,false),
+      mk('MAT',12,'Application of Definite Integration',3,4,true,'Zeta 4.1: 4 lec',4,0,false,false,false,false,0,'https://www.youtube.com/watch?v=-7l-0mixSIY',2,false),
+      mk('MAT',13,'Differential Equations',6,8,true,'Formation of DE HSC-only (Zeta: 7 lec)',7,0,false,false,false,false,0,'https://www.youtube.com/watch?v=I9Ti7xO5U5A',1,false),
+      mk('MAT',14,'Probability Distributions',4,5,true,'PDF/CDF HSC-only (Zeta: 3 lec)',3,0,false,false,false,false,0,'https://www.youtube.com/watch?v=XguieizbbjE',2,false),
+      mk('MAT',15,'Binomial Dist. + 4 Extra Zeta Sessions',4,5,false,'Binomial deleted in JEE (2 + 4 extra = 6 lec)',6,0,false,false,false,false,0,'https://www.youtube.com/watch?v=9MnsCM2i5TY',2,false),
+
+      // BIOLOGY (15 — #1 HSC Priority, All Pending)
+      mk('BIO',1,'Reproduction in Lower & Higher Plants',6,8,false,'Tier 1 HSC priority (8m)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=D_03J9Lv1QU',1,false),
+      mk('BIO',2,'Reproduction in Lower & Higher Animals',6,8,false,'Tier 1 HSC priority (8m)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=h22M-tLo_zw',1,false),
+      mk('BIO',3,'Inheritance and Variation',4,6,false,'Mendelian crosses & disorders',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=iRsmEysrfhI',2,false),
+      mk('BIO',4,'Molecular Basis of Inheritance',4,6,false,'DNA replication + Lac operon',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=-jU-uDhIAGk',2,false),
+      mk('BIO',5,'Origin and Evolution of Life',4,6,false,'Quick 1h 17m one-shot',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=w-Ep0WkvXRs',3,false),
+      mk('BIO',6,'Plant Water Relation',5,7,false,'Root hair + stomata diagrams',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=uubHmiafxG8',2,false),
+      mk('BIO',7,'Plant Growth & Mineral Nutrition',5,7,false,'Crisp 1h Gyanlab revision',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=plrfe5JHVRE',2,false),
+      mk('BIO',8,'Respiration and Circulation',7,10,false,'Tier 1 HSC priority (10m)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=ZLywIcfgWXg',1,false),
+      mk('BIO',9,'Control and Co-ordination',8,11,false,'Highest Biology chapter (11m!)',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=45J6Q38ROM4',1,false),
+      mk('BIO',10,'Human Health and Diseases',3,4,false,'Immunity & malaria cycle',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=rVTLsnqgA_c',3,false),
+      mk('BIO',11,'Enhancement of Food Production',4,6,false,'Plant breeding & microbes',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=2kNiqo8GIbs',2,false),
+      mk('BIO',12,'Biotechnology',5,7,false,'PCR + rDNA flowchart',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=iYArLsQRrMY',2,false),
+      mk('BIO',13,'Organisms and Populations',3,4,false,'Fast ecology chapter',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=IH2JNkMxv20',3,false),
+      mk('BIO',14,'Ecosystems and Energy Flow',3,4,false,'Fast ecology chapter',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=9Yea50fSnKU',3,false),
+      mk('BIO',15,'Biodiversity & Environmental Issues',3,4,false,'Fast ecology chapter',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=HBXOpl6eb_0',3,false),
+
+      // ENGLISH (5)
+      mk('ENG',1,'Section I: Prose (8 Lessons)',20,20,false,'Seen + unseen extract skills',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=sSk72Qte3Lw',3,false),
+      mk('ENG',2,'Section II: Poetry & Appreciation',14,14,false,'Appreciation format = easy marks',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=Ao5-MEeFg5Q',2,false),
+      mk('ENG',3,'Section III: Writing Skills (16m)',16,48,false,'Attempt 1 of 3 per group',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=9HjLpT1l6DA',1,false),
+      mk('ENG',4,'Section IV: Novels 4.1–4.4 (16m)',16,16,false,'Guaranteed 16 marks from plot/themes',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=6c6C1km9PW4',1,false),
+      mk('ENG',5,'Grammar & Mind Mapping',14,14,false,'Do as Directed + Spot Error',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=667m2DexLmQ',2,false),
+
+      // IT SCIENCE (6)
+      mk('IT',1,'Advanced Web Designing (HTML5 + CSS)',20,25,false,'Highest IT weightage + 5m HTML code',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=7xQLGNnyg1M',1,false),
+      mk('IT',2,'Introduction to SEO',10,12,false,'Quick 37m one-shot',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=buMeSB2kPgc',2,false),
+      mk('IT',3,'Advanced JavaScript',15,20,false,'5m JS coding question guaranteed',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=YWAd6LHC0Mc',1,false),
+      mk('IT',4,'Emerging Technologies',10,12,false,'IoT, Cloud, AI, 5G MCQs',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=17PXAJT2WCU',3,false),
+      mk('IT',5,'Server-Side Scripting (PHP)',15,15,false,'Variables, arrays, GET/POST',2,0,false,false,false,false,0,'https://www.youtube.com/watch?v=BWJVNZxgyYA',2,false),
+      mk('IT',6,'E-Commerce & E-Governance',10,12,false,'Quick 47m theory chapter',1,0,false,false,false,false,0,'https://www.youtube.com/watch?v=BKVE7NC2nDs',3,false)
+    ];
+  }
+
+  // Date helpers
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function addDays(dateStr, n) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + n);
+    return fmtDate(dt);
+  }
+  function todayStr() { return fmtDate(new Date()); }
+  function daysBetween(aStr, bStr) {
+    const a = new Date(aStr + 'T00:00:00');
+    const b = new Date(bStr + 'T00:00:00');
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+
+  // Mastery Calculation (Lectures alone = 20%, NEVER 100%)
+  function chapterPct(ch) {
+    const lecRatio = ch.totalLectures > 0 ? Math.min(1, ch.completedLectures / ch.totalLectures) : 0;
+    let score = lecRatio * 20;
+    if (ch.notesDone) score += 15;
+    if (ch.conceptUnderstood) score += 20;
+    if (ch.practiceDone) score += 15;
+    if (ch.pyqsDone) score += 15;
+    if (ch.revisionCount > 0) score += 15;
+    return Math.round(Math.min(100, score));
+  }
+  function chapterStatus(ch) {
+    const pct = chapterPct(ch);
+    const full = ch.completedLectures >= ch.totalLectures && ch.notesDone && ch.conceptUnderstood && ch.practiceDone && ch.pyqsDone && ch.revisionCount > 0;
+    if (full && pct >= 100) return 'Completed';
+    if (pct === 0) return 'Pending';
+    return 'Ongoing';
+  }
+  function subjectPct(chapters, subId) {
+    const list = subId ? chapters.filter(c => c.subjectId === subId) : chapters;
+    if (!list.length) return 0;
+    return Math.round(list.reduce((s, c) => s + chapterPct(c), 0) / list.length);
+  }
+
+  // Adaptive AI Planner Generator
+  function generateAdaptiveTasks(startStr, daysCount, profile, chapters, existingNextId, prodFactor = 1.0) {
+    let tid = existingNextId;
+    const tasks = [];
+    const boardBudget = Math.max(120, Math.min(210, Math.round(profile.dailyBoardMins * prodFactor)));
+    const jeeBudget = Math.max(30, Math.min(60, profile.dailyJeeMins));
+
+    const bioQ = chapters.filter(c => c.subjectId === 'BIO' && chapterPct(c) < 85).sort((a,b) => a.tier - b.tier || b.mOpt - a.mOpt);
+    const phyQ = chapters.filter(c => c.subjectId === 'PHY' && chapterPct(c) < 85).sort((a,b) => a.tier - b.tier || b.mOpt - a.mOpt);
+    const cheQ = chapters.filter(c => c.subjectId === 'CHE' && chapterPct(c) < 85).sort((a,b) => a.tier - b.tier || b.mOpt - a.mOpt);
+    const engItQ = chapters.filter(c => (c.subjectId === 'ENG' || c.subjectId === 'IT') && chapterPct(c) < 85).sort((a,b) => a.tier - b.tier);
+    const jeeQ = chapters.filter(c => c.jee).sort((a,b) => a.tier - b.tier || b.mOpt - a.mOpt);
+    const matLeft = chapters.filter(c => c.subjectId === 'MAT' && c.completedLectures < c.totalLectures).map(c => ({ ...c }));
+
+    let bi = 0, pi = 0, ci = 0, ei = 0, ji = 0;
+
+    for (let i = 0; i < daysCount; i++) {
+      const dateStr = addDays(startStr, i);
+      const dt = new Date(dateStr + 'T00:00:00');
+      const isSun = dt.getDay() === 0;
+
+      if (isSun) {
+        tasks.push({
+          id: tid++, date: dateStr, subjectId: 'BIO', chapterId: null,
+          title: 'Weekly Revision, Buffer Catch-Up & 60m Mini-Test',
+          desc: 'No new heavy lectures. Clear any missed weekday topic, write 2 board 4-mark answers & check Balbharati exercises.',
+          track: 'REVISION', plannedMins: 120, actualMins: 0, time: '10:00', done: false, ai: true, url: ''
+        });
+        tasks.push({
+          id: tid++, date: dateStr, subjectId: 'PHY', chapterId: null,
+          title: 'Weekly Mixed JEE Main PYQ Set (15 Qs)',
+          desc: 'Timed 55-minute drill across this week\'s shared Physics, Chemistry & Maths chapters.',
+          track: 'JEE', plannedMins: 55, actualMins: 0, time: '16:30', done: false, ai: true, url: ''
+        });
+        continue;
+      }
+
+      // Slot 1: GanitAnk Zeta 4.1 (Mon-Sat, 1 lecture/day)
+      const nextMat = matLeft.find(c => c.completedLectures < c.totalLectures);
+      if (nextMat) {
+        nextMat.completedLectures++;
+        tasks.push({
+          id: tid++, date: dateStr, subjectId: 'MAT', chapterId: nextMat.id,
+          title: `Zeta 4.1: ${nextMat.title} — Lec ${nextMat.completedLectures}/${nextMat.totalLectures}`,
+          desc: 'Watch at 1.25x–1.5x (~60m). Counts as 30m HSC + 30m CET/JEE Maths base.',
+          track: 'CET', plannedMins: 60, actualMins: 0, time: '16:30', done: false, ai: true, url: nextMat.url
+        });
+      }
+
+      // Slot 2: Main HSC Subject (Biology 2x priority)
+      let mainCh = null;
+      const mod = i % 5;
+      if ((mod === 0 || mod === 2) && bioQ.length) mainCh = bioQ[bi++ % bioQ.length];
+      else if (mod === 1 && phyQ.length) mainCh = phyQ[pi++ % phyQ.length];
+      else if (mod === 3 && cheQ.length) mainCh = cheQ[ci++ % cheQ.length];
+      else if (engItQ.length) mainCh = engItQ[ei++ % engItQ.length];
+      else if (bioQ.length) mainCh = bioQ[bi++ % bioQ.length];
+
+      if (mainCh) {
+        tasks.push({
+          id: tid++, date: dateStr, subjectId: mainCh.subjectId, chapterId: mainCh.id,
+          title: `HSC Priority: ${mainCh.title}`,
+          desc: `Watch one-shot segment + notes + 12 Balbharati Qs.${mainCh.needsVerification ? ' [Verify status first]' : ''}`,
+          track: 'HSC', plannedMins: Math.max(85, Math.min(130, boardBudget - 45)), actualMins: 0, time: '18:00', done: false, ai: true, url: mainCh.url
+        });
+      }
+
+      // Slot 3: Focused JEE PYQs (<= 45m)
+      if (jeeQ.length) {
+        const jCh = jeeQ[ji++ % jeeQ.length];
+        tasks.push({
+          id: tid++, date: dateStr, subjectId: jCh.subjectId, chapterId: jCh.id,
+          title: `JEE PYQ Drill: ${jCh.title}`,
+          desc: 'Solve 10–12 recent JEE Main PYQs (2023–26). Skip NTA deleted subtopics.',
+          track: 'JEE', plannedMins: Math.max(30, jeeBudget - 15), actualMins: 0, time: '20:30', done: false, ai: true, url: jCh.url
+        });
+      }
+
+      // Slot 4: Nightly Active Recall
+      tasks.push({
+        id: tid++, date: dateStr, subjectId: mainCh ? mainCh.subjectId : 'BIO', chapterId: mainCh ? mainCh.id : null,
+        title: 'Nightly 20m Active Recall & Formula Check',
+        desc: 'Close textbook and recall today\'s formulas, reactions, or labeled Biology diagrams.',
+        track: 'REVISION', plannedMins: 20, actualMins: 0, time: '21:30', done: false, ai: true, url: ''
+      });
+    }
+    return tasks;
+  }
+
+  // Load or Initialize State
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.chapters) && parsed.chapters.length > 0) return parsed;
+      }
+    } catch (_) {}
+
+    const profile = {
+      name: 'Sujal', collegeStart: '08:40', collegeEnd: '15:00',
+      dailyBoardMins: 180, dailyJeeMins: 60, dailyHwMins: 90,
+      boardStart: '2027-02-07', boardEnd: '2027-02-23', jeeDate: '2027-04-02',
+      dark: false
+    };
+    const chapters = createSeedChapters();
+    const tasks = generateAdaptiveTasks(todayStr(), 14, profile, chapters, 1, 1.0);
+    return { profile, chapters, tasks, sessions: [], mockTests: [] };
+  }
+
+  let state = loadState();
+  let activeTab = 'home';
+  let selectedDate = todayStr();
+  let selectedSubjectFilter = 'BIO';
+  let timerSeconds = 0;
+  let timerRunning = false;
+  let timerInterval = null;
+  let charts = {};
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  function applyTheme() {
+    document.documentElement.classList.toggle('dark', !!state.profile.dark);
+    const btn = document.getElementById('btn-theme');
+    if (btn) btn.innerHTML = `<i data-lucide="${state.profile.dark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+
+  function openModal(html) {
+    document.getElementById('modal-panel').innerHTML = html;
+    document.getElementById('modal-backdrop').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+  }
+
+  function getStudyMinsForRange(daysBack) {
+    const start = addDays(todayStr(), -daysBack);
+    const fromSessions = state.sessions.filter(s => s.date >= start).reduce((a, b) => a + b.mins, 0);
+    const fromTasks = state.tasks.filter(t => t.date >= start && t.done).reduce((a, b) => a + (b.actualMins || b.plannedMins), 0);
+    return Math.max(fromSessions, fromTasks);
+  }
+
+  function computeProductivityFactor() {
+    const start = addDays(todayStr(), -6);
+    const today = todayStr();
+    const recent = state.tasks.filter(t => t.date >= start && t.date <= today);
+    if (!recent.length) return 1.0;
+    const planned = recent.reduce((s, t) => s + t.plannedMins, 0) || 1;
+    const done = recent.filter(t => t.done).reduce((s, t) => s + (t.actualMins || t.plannedMins), 0);
+    return Math.max(0.7, Math.min(1.15, done / planned || 1.0));
+  }
+
+  function toggleTask(taskId) {
+    const t = state.tasks.find(x => x.id === taskId);
+    if (!t) return;
+    t.done = !t.done;
+    t.actualMins = t.done ? t.plannedMins : 0;
+    if (t.done) {
+      state.sessions.push({ date: t.date, subjectId: t.subjectId, mins: t.actualMins, ts: Date.now() });
+      if (t.track === 'CET' && t.chapterId) {
+        const ch = state.chapters.find(c => c.id === t.chapterId);
+        if (ch && ch.completedLectures < ch.totalLectures) ch.completedLectures++;
+      }
+      showToast(`Completed: ${t.title}`);
+    }
+    saveState();
+    render();
+  }
+
+  function rescheduleOverdueSafely() {
+    const today = todayStr();
+    const overdue = state.tasks.filter(t => t.date < today && !t.done);
+    if (!overdue.length) { showToast('No overdue tasks to shift.'); return; }
+
+    const loadMap = {};
+    state.tasks.filter(t => t.date >= today).forEach(t => {
+      loadMap[t.date] = (loadMap[t.date] || 0) + t.plannedMins;
+    });
+
+    overdue.forEach(task => {
+      let placed = false;
+      for (let d = 0; d <= 14; d++) {
+        const cand = addDays(today, d);
+        const isSun = new Date(cand + 'T00:00:00').getDay() === 0;
+        const cap = isSun ? 280 : 240;
+        if ((loadMap[cand] || 0) + task.plannedMins <= cap) {
+          task.date = cand;
+          loadMap[cand] = (loadMap[cand] || 0) + task.plannedMins;
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        let d = 0;
+        while (new Date(addDays(today, d) + 'T00:00:00').getDay() !== 0) d++;
+        task.date = addDays(today, d);
+      }
+    });
+    saveState();
+    showToast(`Shifted ${overdue.length} overdue task(s) into light/Sunday slots.`);
+    render();
+  }
+
+  function regeneratePlan() {
+    const today = todayStr();
+    const factor = computeProductivityFactor();
+    state.tasks = state.tasks.filter(t => t.date < today || !t.ai || t.done);
+    const nextId = (state.tasks.reduce((m, t) => Math.max(m, t.id), 0)) + 1;
+    const fresh = generateAdaptiveTasks(today, 14, state.profile, state.chapters, nextId, factor);
+    state.tasks.push(...fresh);
+    saveState();
+    showToast(`Rebuilt 14-day adaptive plan (pace ${Math.round(factor * 100)}%).`);
+    render();
+  }
+
+  // ==================== RENDERERS ====================
+  function renderHome() {
+    const overall = subjectPct(state.chapters);
+    const today = todayStr();
+    const todayTasks = state.tasks.filter(t => t.date === today);
+    const doneCnt = todayTasks.filter(t => t.done).length;
+    const daysBoards = daysBetween(today, state.profile.boardStart);
+    const daysJee = daysBetween(today, state.profile.jeeDate);
+    const todayMins = getStudyMinsForRange(0);
+    const weekMins = getStudyMinsForRange(6);
+    const circ = 2 * Math.PI * 44;
+    const offset = circ - (overall / 100) * circ;
+
+    const mm = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+    const ss = String(timerSeconds % 60).padStart(2, '0');
+
+    return `
+      <!-- Hero Ring & Countdowns -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-4 shadow-sm">
+        <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+          <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="44" fill="none" stroke-width="9" class="stroke-slate-200 dark:stroke-slate-800"/>
+            <circle cx="50" cy="50" r="44" fill="none" stroke-width="9" stroke-linecap="round"
+              stroke="#1D4ED8" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" class="ring-progress"/>
+          </svg>
+          <div class="absolute text-center">
+            <div class="text-xl font-extrabold">${overall}%</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Syllabus</div>
+          </div>
+        </div>
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="flex flex-wrap gap-1.5">
+            <span class="px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-xs font-bold">Boards: ${daysBoards}d (7 Feb)</span>
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-bold">JEE Apr: ${daysJee}d</span>
+          </div>
+          <div class="text-sm font-semibold text-slate-800 dark:text-slate-200">Today: ${doneCnt}/${todayTasks.length} tasks done</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Study Time: <strong class="text-slate-800 dark:text-slate-200">${todayMins}m</strong> today • <strong class="text-slate-800 dark:text-slate-200">${Math.floor(weekMins/60)}h ${weekMins%60}m</strong> (7d)</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">College: ${state.profile.collegeStart}–${state.profile.collegeEnd}</div>
+        </div>
+      </section>
+
+      <!-- Live Focus Timer -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Study Session Timer</div>
+          <div id="timer-display" class="text-2xl font-extrabold tabular-nums mt-0.5">${mm}:${ss}</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-timer-toggle" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">${timerRunning ? 'Pause' : 'Start'}</button>
+          <button id="btn-timer-log" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold">Log Session</button>
+        </div>
+      </section>
+
+      <!-- Subject-Wise Mastery -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm">Subject-Wise Mastery</h2>
+          <button type="button" data-jump-tab="syllabus" class="text-xs font-semibold text-blue-600 dark:text-blue-400">Update Chapters →</button>
+        </div>
+        <div class="space-y-2.5">
+          ${SUBJECTS.map(sub => {
+            const p = subjectPct(state.chapters, sub.id);
+            return `<div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium">${sub.name}</span>
+                <span class="font-bold tabular-nums">${p}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full" style="width:${p}%;background:${sub.color}"></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <!-- Today's Tasks -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm">Today's Study Schedule (${today})</h2>
+          <button type="button" data-jump-tab="planner" class="text-xs font-semibold text-blue-600 dark:text-blue-400">Open Planner →</button>
+        </div>
+        ${todayTasks.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-500">No tasks for today. Open Planner and tap AI Re-Plan.</div>` :
+          todayTasks.map(t => `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 flex items-start gap-3">
+              <input type="checkbox" data-toggle-task="${t.id}" ${t.done ? 'checked' : ''} class="mt-1 w-5 h-5 rounded accent-blue-600 cursor-pointer">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 text-[11px] mb-1">
+                  <span class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold">${t.subjectId} • ${t.track}</span>
+                  <span class="text-slate-500 dark:text-slate-400">${t.time} • ${t.plannedMins}m</span>
+                </div>
+                <div class="text-sm font-semibold ${t.done ? 'line-through text-slate-400' : ''}">${t.title}</div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${t.desc}</p>
+              </div>
+            </div>
+          `).join('')}
+      </section>
+    `;
+  }
+
+  function renderPlanner() {
+    const today = todayStr();
+    const dates = Array.from({ length: 14 }, (_, i) => addDays(today, i));
+    const dayTasks = state.tasks.filter(t => t.date === selectedDate);
+    const totalMins = dayTasks.reduce((s, t) => s + t.plannedMins, 0);
+    const overdueCnt = state.tasks.filter(t => t.date < today && !t.done).length;
+
+    return `
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold">AI Adaptive Planner</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">${selectedDate} • ${totalMins} min planned</p>
+        </div>
+        <button id="btn-add-task" type="button" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Task
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-replan" type="button" class="py-2.5 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800">AI Re-Plan 14 Days</button>
+        <button id="btn-shift-overdue" type="button" class="py-2.5 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-slate-800">Shift Overdue (${overdueCnt})</button>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        ${dates.map(d => {
+          const dt = new Date(d + 'T00:00:00');
+          const wk = dt.toLocaleDateString('en-IN', { weekday: 'short' });
+          const num = dt.getDate();
+          const active = d === selectedDate;
+          return `<button type="button" data-pick-date="${d}" class="shrink-0 w-14 py-2 rounded-xl border text-center ${active ? 'bg-blue-600 border-blue-600 text-white font-bold' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'}">
+            <div class="text-[10px] opacity-80">${wk}</div>
+            <div class="text-sm font-bold">${num}</div>
+          </button>`;
+        }).join('')}
+      </div>
+
+      <div class="space-y-2.5">
+        ${dayTasks.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-500">No tasks on ${selectedDate}. Tap Add Task or AI Re-Plan.</div>` :
+          dayTasks.map(t => `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2">
+              <div class="flex items-start gap-3">
+                <input type="checkbox" data-toggle-task="${t.id}" ${t.done ? 'checked' : ''} class="mt-1 w-5 h-5 rounded accent-blue-600 cursor-pointer">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold text-blue-700 dark:text-blue-400">${t.subjectId} • ${t.track} • ${t.time} • ${t.plannedMins}m</span>
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-edit-task="${t.id}" class="p-1 text-slate-400 hover:text-blue-600" aria-label="Edit task"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button type="button" data-del-task="${t.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="Delete task"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>
+                  <div class="text-sm font-semibold ${t.done ? 'line-through text-slate-400' : ''}">${t.title}</div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${t.desc}</p>
+                  ${t.url ? `<a href="${t.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 mt-1.5 hover:underline">Watch Verified Lecture ↗</a>` : ''}
+                </div>
+              </div>
+            </div>
+          `).join('')}
+      </div>
+    `;
+  }
+
+  function renderSyllabus() {
+    const filtered = state.chapters.filter(c => selectedSubjectFilter === 'ALL' || c.subjectId === selectedSubjectFilter);
+    return `
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold">Syllabus Mastery Tracker</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Lec 20% + Notes 15% + Concept 20% + Prac 15% + PYQ 15% + Rev 15%</p>
+        </div>
+        <button id="btn-add-chapter" type="button" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Chapter</button>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" data-sub-filter="ALL" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${selectedSubjectFilter === 'ALL' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">All (${state.chapters.length})</button>
+        ${SUBJECTS.map(s => `
+          <button type="button" data-sub-filter="${s.id}" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border ${selectedSubjectFilter === s.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">${s.short} ${subjectPct(state.chapters, s.id)}%</button>
+        `).join('')}
+      </div>
+
+      <div class="space-y-2.5">
+        ${filtered.map(ch => {
+          const pct = chapterPct(ch);
+          const st = chapterStatus(ch);
+          const badgeCls = st === 'Completed' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' :
+                           st === 'Ongoing' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' :
+                           'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+          return `
+            <button type="button" data-open-chapter="${ch.id}" class="w-full text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2 hover:border-blue-400 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-sm font-bold leading-snug">${ch.subjectId} ${ch.num}. ${ch.title}</div>
+                <span class="shrink-0 px-2 py-0.5 rounded-lg text-[11px] font-bold ${badgeCls}">${st} • ${pct}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-blue-600" style="width:${pct}%"></div>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Lec ${ch.completedLectures}/${ch.totalLectures}</span>
+                <span>HSC ${ch.mOpt}m</span>
+                <span>Rev ${ch.revisionCount}x</span>
+                ${ch.needsVerification ? '<span class="text-amber-600 dark:text-amber-400 font-semibold">• Verify status</span>' : ''}
+              </div>
+              ${ch.note ? `<div class="text-[11px] text-amber-700 dark:text-amber-400">${ch.note}</div>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderAnalytics() {
+    const todayMins = getStudyMinsForRange(0);
+    const weekMins = getStudyMinsForRange(6);
+    const monthMins = getStudyMinsForRange(29);
+    const neglected = state.chapters.filter(c => chapterPct(c) === 0).sort((a,b) => b.mOpt - a.mOpt).slice(0, 5);
+    const dueRev = state.chapters.filter(c => c.nextRevisionDate && c.nextRevisionDate <= todayStr());
+
+    return `
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3">
+          <div class="text-[11px] text-slate-500">Today</div>
+          <div class="text-lg font-extrabold">${todayMins}m</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3">
+          <div class="text-[11px] text-slate-500">7 Days</div>
+          <div class="text-lg font-extrabold">${Math.floor(weekMins/60)}h ${weekMins%60}m</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3">
+          <div class="text-[11px] text-slate-500">30 Days</div>
+          <div class="text-lg font-extrabold">${Math.floor(monthMins/60)}h</div>
+        </div>
+      </div>
+
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <h3 class="text-sm font-bold mb-2">7-Day Planned vs. Actual Study Minutes</h3>
+        <div class="relative h-56"><canvas id="chart-time"></canvas></div>
+      </section>
+
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <h3 class="text-sm font-bold mb-2">Subject Mastery Breakdown (%)</h3>
+        <div class="relative h-56"><canvas id="chart-subjects"></canvas></div>
+      </section>
+
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
+        <h3 class="text-sm font-bold">Highest-Weightage Untouched Chapters</h3>
+        ${neglected.length ? neglected.map(c => `<div class="text-xs text-slate-600 dark:text-slate-300">• <strong>${c.subjectId}</strong>: ${c.title} (${c.mOpt}m with option)</div>`).join('') : '<div class="text-xs text-emerald-600">Every chapter started!</div>'}
+        ${dueRev.length ? `<div class="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs font-semibold text-amber-600">Due for revision today: ${dueRev.map(c => c.title).join(', ')}</div>` : ''}
+      </section>
+
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold">Mock Tests, PYQs & CET Score Log</h3>
+          <button id="btn-add-mock" type="button" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Log Test</button>
+        </div>
+        ${state.mockTests.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-500">No tests logged yet. Log your Sunday mini-tests, CET MCQs, or JEE PYQ sets to track accuracy.</div>` :
+          state.mockTests.map(m => {
+            const acc = m.attempted > 0 ? Math.round((m.correct * 100) / m.attempted) : 0;
+            return `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold">${m.title}</div>
+                <div class="text-xs text-slate-500">${m.type} • ${m.date} • Score ${m.score}/${m.maxScore} • Accuracy ${acc}%</div>
+              </div>
+              <button type="button" data-del-mock="${m.id}" class="p-1.5 text-slate-400 hover:text-rose-600" aria-label="Delete test"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>`;
+          }).join('')}
+      </section>
+    `;
+  }
+
+  function renderCoach() {
+    const today = todayStr();
+    const factor = Math.round(computeProductivityFactor() * 100);
+    const bioPct = subjectPct(state.chapters, 'BIO');
+    const unverified = state.chapters.filter(c => c.needsVerification).length;
+    const lecOnly = state.chapters.filter(c => c.completedLectures >= c.totalLectures && (!c.practiceDone || !c.pyqsDone));
+    const matRem = state.chapters.filter(c => c.subjectId === 'MAT').reduce((s, c) => s + Math.max(0, c.totalLectures - c.completedLectures), 0);
+    const overdue = state.tasks.filter(t => t.date < today && !t.done).length;
+
+    const nextCh = state.chapters
+      .filter(c => chapterPct(c) < 100)
+      .sort((a, b) => {
+        const score = c => c.mOpt * ((100 - chapterPct(c)) / 100) * (c.subjectId === 'BIO' ? 1.55 : 1) * (c.tier === 1 ? 1.4 : 1);
+        return score(b) - score(a);
+      })[0];
+
+    const insights = [];
+    if (unverified > 0) insights.push({ tag: 'VERIFY', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300', title: `Verify ${unverified} Unconfirmed Chapters`, body: 'Check Chemistry Solid State (semiconductor clip) and Physics Ch 2–16 in Syllabus so your adaptive plan matches reality.' });
+    if (lecOnly.length > 0) insights.push({ tag: 'WARNING', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300', title: `${lecOnly.length} Chapters Finished Lectures Only`, body: `${lecOnly.slice(0,3).map(c=>c.title).join(', ')} need textbook practice and PYQs — lectures alone cap mastery at 20–55%.` });
+    if (bioPct < 40) insights.push({ tag: 'PRIORITY', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300', title: `Biology Backlog Alert (${bioPct}% Done)`, body: 'Lock in Ch 9 Control (11m), Ch 8 Respiration (10m), and Ch 1–2 Reproduction (16m) first — 37/98 marks in 4 chapters.' });
+    insights.push({ tag: 'ZETA 4.1', cls: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300', title: `GanitAnk Zeta 4.1: ${matRem} Lectures Left`, body: 'At 1 lecture/day (Mon–Sat at 1.25x–1.5x), you finish all remaining sessions before February with Sundays completely free for revision.' });
+    if (overdue > 0) insights.push({ tag: 'PACE', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300', title: `${overdue} Overdue Task(s) Detected`, body: 'Never stack missed tasks onto tomorrow. Use Shift Overdue in Planner to place them in Sunday\'s buffer slot.' });
+
+    return `
+      <section class="bg-blue-600 text-white rounded-2xl p-4 space-y-2.5 shadow-sm">
+        <div class="text-[11px] font-bold uppercase tracking-wider opacity-85">What To Study Next</div>
+        <div class="text-lg font-extrabold leading-snug">${nextCh ? `${nextCh.subjectId}: ${nextCh.title} (${nextCh.mOpt}m)` : 'All chapters mastered!'}</div>
+        <div class="text-xs opacity-90">7-day pace: ${factor}% • Weakest priority: Biology (${bioPct}%) • Boards in ${daysBetween(today, state.profile.boardStart)}d</div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          ${nextCh ? `<button id="btn-coach-add-next" data-next-ch="${nextCh.id}" type="button" class="px-3.5 py-2 rounded-xl bg-white text-blue-700 text-xs font-bold">Add to Today</button>` : ''}
+          <button id="btn-coach-replan" type="button" class="px-3.5 py-2 rounded-xl bg-blue-500 text-white text-xs font-bold border border-blue-400">Rebuild 14-Day Plan</button>
+        </div>
+      </section>
+
+      <div class="space-y-2.5">
+        ${insights.map(ins => `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-1.5">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${ins.cls}">${ins.tag}</span>
+            <h3 class="text-sm font-bold">${ins.title}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${ins.body}</p>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function mountAnalyticsCharts() {
+    Object.values(charts).forEach(c => c && c.destroy());
+    charts = {};
+    if (activeTab !== 'analytics' || typeof Chart === 'undefined') return;
+
+    const today = todayStr();
+    const labels = [];
+    const plannedArr = [];
+    const actualArr = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = addDays(today, -i);
+      const dt = new Date(d + 'T00:00:00');
+      labels.push(dt.toLocaleDateString('en-IN', { weekday: 'short' }));
+      plannedArr.push(state.tasks.filter(t => t.date === d).reduce((s, t) => s + t.plannedMins, 0));
+      const aTasks = state.tasks.filter(t => t.date === d && t.done).reduce((s, t) => s + (t.actualMins || t.plannedMins), 0);
+      const aSess = state.sessions.filter(s => s.date === d).reduce((s, x) => s + x.mins, 0);
+      actualArr.push(Math.max(aTasks, aSess));
+    }
+
+    const txtColor = state.profile.dark ? '#94A3B8' : '#475569';
+    const ctx1 = document.getElementById('chart-time');
+    if (ctx1) {
+      charts.time = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Planned (m)', data: plannedArr, backgroundColor: '#CBD5E1', borderRadius: 6 },
+            { label: 'Actual (m)', data: actualArr, backgroundColor: '#1D4ED8', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: txtColor, boxWidth: 12 } } },
+          scales: { x: { ticks: { color: txtColor } }, y: { beginAtZero: true, ticks: { color: txtColor } } }
+        }
+      });
+    }
+
+    const ctx2 = document.getElementById('chart-subjects');
+    if (ctx2) {
+      charts.subjects = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: SUBJECTS.map(s => s.short),
+          datasets: [{
+            label: 'Mastery %',
+            data: SUBJECTS.map(s => subjectPct(state.chapters, s.id)),
+            backgroundColor: SUBJECTS.map(s => s.color),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { max: 100, beginAtZero: true, ticks: { color: txtColor } }, y: { ticks: { color: txtColor } } }
+        }
+      });
+    }
+  }
+
+  // ==================== MODALS ====================
+  function openChapterModal(chId) {
+    const ch = state.chapters.find(c => c.id === chId);
+    if (!ch) return;
+    openModal(`
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-base font-extrabold">${ch.subjectId} ${ch.num}. ${ch.title}</h3>
+          <p class="text-xs text-slate-500">HSC ${ch.mOpt}m • Current Mastery: <strong id="m-pct">${chapterPct(ch)}%</strong></p>
+        </div>
+        <button type="button" data-close-modal class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800 p-3 rounded-xl">
+          <span class="font-semibold">Lectures Completed</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="m-lec-dec" class="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold">-</button>
+            <span id="m-lec-val" class="font-bold tabular-nums">${ch.completedLectures} / ${ch.totalLectures}</span>
+            <button type="button" id="m-lec-inc" class="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold">+</button>
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5"><input id="m-notes" type="checkbox" ${ch.notesDone ? 'checked' : ''} class="w-4 h-4 accent-blue-600"> Notes Completed (15%)</label>
+        <label class="flex items-center gap-2.5"><input id="m-conc" type="checkbox" ${ch.conceptUnderstood ? 'checked' : ''} class="w-4 h-4 accent-blue-600"> Concepts Understood (20%)</label>
+        <label class="flex items-center gap-2.5"><input id="m-prac" type="checkbox" ${ch.practiceDone ? 'checked' : ''} class="w-4 h-4 accent-blue-600"> Textbook / CET Practice Done (15%)</label>
+        <label class="flex items-center gap-2.5"><input id="m-pyq" type="checkbox" ${ch.pyqsDone ? 'checked' : ''} class="w-4 h-4 accent-blue-600"> Board / JEE PYQs Done (15%)</label>
+        <label class="flex items-center gap-2.5"><input id="m-ver" type="checkbox" ${ch.needsVerification ? 'checked' : ''} class="w-4 h-4 accent-amber-600"> Still Needs Verification</label>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" id="m-rev-btn" class="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-bold">Log Revision (${ch.revisionCount}x → +1)</button>
+          ${ch.url ? `<a href="${ch.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">Watch Lecture ↗</a>` : ''}
+        </div>
+        <button type="button" id="m-save-ch" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">Save Chapter Progress</button>
+      </div>
+    `);
+
+    let lecVal = ch.completedLectures;
+    document.getElementById('m-lec-dec').addEventListener('click', () => {
+      if (lecVal > 0) lecVal--;
+      document.getElementById('m-lec-val').textContent = `${lecVal} / ${ch.totalLectures}`;
+    });
+    document.getElementById('m-lec-inc').addEventListener('click', () => {
+      if (lecVal < ch.totalLectures) lecVal++;
+      document.getElementById('m-lec-val').textContent = `${lecVal} / ${ch.totalLectures}`;
+    });
+    document.getElementById('m-rev-btn').addEventListener('click', () => {
+      ch.revisionCount++;
+      ch.lastRevisedDate = todayStr();
+      const nextDays = ch.revisionCount === 1 ? 3 : (ch.revisionCount === 2 ? 7 : 21);
+      ch.nextRevisionDate = addDays(todayStr(), nextDays);
+      saveState();
+      closeModal();
+      showToast(`Revision #${ch.revisionCount} logged! Next review in ${nextDays} days.`);
+      render();
+    });
+    document.getElementById('m-save-ch').addEventListener('click', () => {
+      ch.completedLectures = lecVal;
+      ch.notesDone = document.getElementById('m-notes').checked;
+      ch.conceptUnderstood = document.getElementById('m-conc').checked;
+      ch.practiceDone = document.getElementById('m-prac').checked;
+      ch.pyqsDone = document.getElementById('m-pyq').checked;
+      ch.needsVerification = document.getElementById('m-ver').checked;
+      saveState();
+      closeModal();
+      showToast(`Saved ${ch.title} (${chapterPct(ch)}%)`);
+      render();
+    });
+  }
+
+  function openTaskModal(taskId) {
+    const existing = taskId ? state.tasks.find(t => t.id === taskId) : null;
+    const t = existing || { id: 0, date: selectedDate, subjectId: 'BIO', title: '', desc: '', track: 'HSC', plannedMins: 60, time: '17:00', url: '' };
+    openModal(`
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold">${existing ? 'Edit Study Task' : 'Add Study Task'}</h3>
+        <button type="button" data-close-modal class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="task-form" class="space-y-3 text-sm">
+        <input id="tf-title" required value="${t.title.replace(/"/g, '&quot;')}" placeholder="Task title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        <textarea id="tf-desc" rows="2" placeholder="Practice / revision goal" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">${t.desc}</textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="tf-sub" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            ${SUBJECTS.map(s => `<option value="${s.id}" ${t.subjectId === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+          </select>
+          <select id="tf-track" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            ${['HSC','JEE','CET','REVISION','MOCK'].map(tr => `<option value="${tr}" ${t.track === tr ? 'selected' : ''}>${tr}</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="tf-mins" type="number" min="10" max="300" value="${t.plannedMins}" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent" placeholder="Minutes">
+          <input id="tf-time" type="time" value="${t.time}" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold">Save Task</button>
+      </form>
+    `);
+    document.getElementById('task-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('tf-title').value.trim();
+      if (!title) return;
+      const updated = {
+        ...t,
+        title,
+        desc: document.getElementById('tf-desc').value.trim(),
+        subjectId: document.getElementById('tf-sub').value,
+        track: document.getElementById('tf-track').value,
+        plannedMins: Math.max(10, Number(document.getElementById('tf-mins').value) || 60),
+        time: document.getElementById('tf-time').value || '17:00',
+        ai: false
+      };
+      if (existing) Object.assign(existing, updated);
+      else {
+        updated.id = (state.tasks.reduce((m, x) => Math.max(m, x.id), 0)) + 1;
+        state.tasks.push(updated);
+      }
+      saveState();
+      closeModal();
+      showToast('Task saved.');
+      render();
+    });
+  }
+
+  function openAddChapterModal() {
+    openModal(`
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold">Add Custom Chapter</h3>
+        <button type="button" data-close-modal class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="ch-form" class="space-y-3 text-sm">
+        <select id="cf-sub" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+          ${SUBJECTS.map(s => `<option value="${s.id}" ${selectedSubjectFilter === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+        </select>
+        <input id="cf-title" required placeholder="Chapter Title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="cf-marks" type="number" min="1" max="30" value="6" placeholder="HSC Marks" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+          <input id="cf-lecs" type="number" min="1" max="20" value="2" placeholder="Total Lectures" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold">Add Chapter</button>
+      </form>
+    `);
+    document.getElementById('ch-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const sub = document.getElementById('cf-sub').value;
+      const title = document.getElementById('cf-title').value.trim();
+      if (!title) return;
+      const maxNum = state.chapters.filter(c => c.subjectId === sub).reduce((m, c) => Math.max(m, c.num), 0);
+      const nextId = state.chapters.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+      const marks = Number(document.getElementById('cf-marks').value) || 5;
+      state.chapters.push({
+        id: nextId, subjectId: sub, num: maxNum + 1, title, mNo: marks, mOpt: marks + 2,
+        jee: ['PHY','CHE','MAT'].includes(sub), note: 'Custom chapter',
+        totalLectures: Number(document.getElementById('cf-lecs').value) || 2, completedLectures: 0,
+        notesDone: false, conceptUnderstood: false, practiceDone: false, pyqsDone: false,
+        revisionCount: 0, lastRevisedDate: null, nextRevisionDate: null, url: '', tier: 2, needsVerification: false
+      });
+      saveState();
+      closeModal();
+      showToast(`Added ${title}`);
+      render();
+    });
+  }
+
+  function openMockModal() {
+    openModal(`
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold">Log Mock / PYQ / CET Test</h3>
+        <button type="button" data-close-modal class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="mock-form" class="space-y-3 text-sm">
+        <input id="mf-title" required placeholder="Test name (e.g. Sunday Bio+Phy Mini-Test)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        <select id="mf-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <option value="HSC_MOCK">HSC Board Mock</option>
+          <option value="JEE_MAIN">JEE Main PYQ / CBT</option>
+          <option value="MHT_CET">MHT-CET MCQs</option>
+        </select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mf-att" type="number" min="1" value="20" placeholder="Attempted Qs" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+          <input id="mf-cor" type="number" min="0" value="16" placeholder="Correct Qs" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mf-sc" type="number" step="0.5" value="60" placeholder="Score" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+          <input id="mf-max" type="number" step="0.5" value="80" placeholder="Max Score" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold">Save Test Record</button>
+      </form>
+    `);
+    document.getElementById('mock-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('mf-title').value.trim();
+      if (!title) return;
+      state.mockTests.unshift({
+        id: Date.now(), date: todayStr(), title,
+        type: document.getElementById('mf-type').value,
+        attempted: Number(document.getElementById('mf-att').value) || 1,
+        correct: Number(document.getElementById('mf-cor').value) || 0,
+        score: Number(document.getElementById('mf-sc').value) || 0,
+        maxScore: Number(document.getElementById('mf-max').value) || 100
+      });
+      saveState();
+      closeModal();
+      showToast('Test logged!');
+      render();
+    });
+  }
+
+  function openSettingsModal() {
+    openModal(`
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold">Settings & Offline Backup</h3>
+        <button type="button" data-close-modal class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="set-form" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-xs font-semibold">HSC Min / Day<input id="sf-hsc" type="number" min="60" max="360" value="${state.profile.dailyBoardMins}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent"></label>
+          <label class="text-xs font-semibold">JEE Min / Day<input id="sf-jee" type="number" min="30" max="180" value="${state.profile.dailyJeeMins}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent"></label>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold">Save Study Targets</button>
+      </form>
+      <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Data Backup & Restore</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-export-json" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-xs">Export JSON</button>
+          <button type="button" id="btn-import-json" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-xs">Restore JSON</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('set-form').addEventListener('submit', e => {
+      e.preventDefault();
+      state.profile.dailyBoardMins = Math.max(60, Number(document.getElementById('sf-hsc').value) || 180);
+      state.profile.dailyJeeMins = Math.max(30, Number(document.getElementById('sf-jee').value) || 60);
+      saveState();
+      closeModal();
+      showToast('Study targets saved.');
+      render();
+    });
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sujal_study_backup_${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded.');
+    });
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('backup-file-input').click();
+    });
+  }
+
+  // ==================== MAIN RENDER & EVENTS ====================
+  function render() {
+    applyTheme();
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const isAct = btn.dataset.tab === activeTab;
+      btn.className = `nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs ${isAct ? 'font-bold text-blue-600 dark:text-blue-400' : 'font-medium text-slate-500 dark:text-slate-400'}`;
+    });
+
+    const main = document.getElementById('app-main');
+    if (activeTab === 'home') main.innerHTML = renderHome();
+    else if (activeTab === 'planner') main.innerHTML = renderPlanner();
+    else if (activeTab === 'syllabus') main.innerHTML = renderSyllabus();
+    else if (activeTab === 'analytics') main.innerHTML = renderAnalytics();
+    else if (activeTab === 'coach') main.innerHTML = renderCoach();
+
+    if (window.lucide) lucide.createIcons();
+    mountAnalyticsCharts();
+  }
+
+  // Delegated click & change handlers
+  document.getElementById('bottom-nav').addEventListener('click', e => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    activeTab = btn.dataset.tab;
+    render();
+  });
+
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    state.profile.dark = !state.profile.dark;
+    saveState();
+    render();
+  });
+
+  document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+
+  document.getElementById('modal-backdrop').addEventListener('click', e => {
+    if (e.target.id === 'modal-backdrop' || e.target.closest('[data-close-modal]')) closeModal();
+  });
+
+  document.getElementById('backup-file-input').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (parsed && Array.isArray(parsed.chapters)) {
+          state = parsed;
+          saveState();
+          closeModal();
+          showToast('Backup restored successfully!');
+          render();
+        } else showToast('Invalid backup JSON.');
+      } catch (_) { showToast('Could not parse backup file.'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('app-main').addEventListener('change', e => {
+    const cb = e.target.closest('[data-toggle-task]');
+    if (cb) toggleTask(Number(cb.dataset.toggleTask));
+  });
+
+  document.getElementById('app-main').addEventListener('click', e => {
+    const t = e.target;
+    const jump = t.closest('[data-jump-tab]');
+    if (jump) { activeTab = jump.dataset.jumpTab; render(); return; }
+
+    const pickDate = t.closest('[data-pick-date]');
+    if (pickDate) { selectedDate = pickDate.dataset.pickDate; render(); return; }
+
+    const subFilter = t.closest('[data-sub-filter]');
+    if (subFilter) { selectedSubjectFilter = subFilter.dataset.subFilter; render(); return; }
+
+    const openCh = t.closest('[data-open-chapter]');
+    if (openCh) { openChapterModal(Number(openCh.dataset.openChapter)); return; }
+
+    const editTask = t.closest('[data-edit-task]');
+    if (editTask) { openTaskModal(Number(editTask.dataset.editTask)); return; }
+
+    const delTask = t.closest('[data-del-task]');
+    if (delTask) {
+      const id = Number(delTask.dataset.delTask);
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      saveState();
+      showToast('Task deleted.');
+      render();
+      return;
+    }
+
+    const delMock = t.closest('[data-del-mock]');
+    if (delMock) {
+      const id = Number(delMock.dataset.delMock);
+      state.mockTests = state.mockTests.filter(x => x.id !== id);
+      saveState();
+      render();
+      return;
+    }
+
+    if (t.closest('#btn-add-task')) { openTaskModal(0); return; }
+    if (t.closest('#btn-replan') || t.closest('#btn-coach-replan')) { regeneratePlan(); return; }
+    if (t.closest('#btn-shift-overdue')) { rescheduleOverdueSafely(); return; }
+    if (t.closest('#btn-add-chapter')) { openAddChapterModal(); return; }
+    if (t.closest('#btn-add-mock')) { openMockModal(); return; }
+
+    const addNext = t.closest('#btn-coach-add-next');
+    if (addNext) {
+      const ch = state.chapters.find(c => c.id === Number(addNext.dataset.nextCh));
+      if (ch) {
+        const nextId = state.tasks.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        state.tasks.push({
+          id: nextId, date: todayStr(), subjectId: ch.subjectId, chapterId: ch.id,
+          title: `Coach Priority: ${ch.title}`,
+          desc: 'Added by AI Study Coach based on exam weightage and pending mastery.',
+          track: 'HSC', plannedMins: 75, actualMins: 0, time: '18:30', done: false, ai: true, url: ch.url
+        });
+        saveState();
+        showToast(`Added ${ch.title} to today's plan.`);
+        activeTab = 'home';
+        render();
+      }
+      return;
+    }
+
+    if (t.closest('#btn-timer-toggle')) {
+      timerRunning = !timerRunning;
+      clearInterval(timerInterval);
+      if (timerRunning) {
+        timerInterval = setInterval(() => {
+          timerSeconds++;
+          const disp = document.getElementById('timer-display');
+          if (disp) {
+            disp.textContent = `${String(Math.floor(timerSeconds/60)).padStart(2,'0')}:${String(timerSeconds%60).padStart(2,'0')}`;
+          }
+        }, 1000);
+      }
+      render();
+      return;
+    }
+
+    if (t.closest('#btn-timer-log')) {
+      const mins = Math.max(1, Math.round(timerSeconds / 60));
+      if (timerSeconds < 10) { showToast('Run timer first before logging.'); return; }
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = 0;
+      state.sessions.push({ date: todayStr(), subjectId: 'BIO', mins, ts: Date.now() });
+      saveState();
+      showToast(`Logged ${mins} min study session!`);
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
